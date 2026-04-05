@@ -3,25 +3,21 @@ import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 /* ═══ INSTALL PROMPT ═══ */
 function useInstallPrompt(){
   const[deferredPrompt,setDeferredPrompt]=useState(null);
-  const[showIosBanner,setShowIosBanner]=useState(false);
-  const[dismissed,setDismissed]=useState(()=>sessionStorage.getItem("pwa-dismissed")==="1");
+  const[platform,setPlatform]=useState("generic"); // "native","ios","generic"
+  const[dismissed,setDismissed]=useState(()=>localStorage.getItem("pwa-dismissed")==="1");
   const[installed,setInstalled]=useState(false);
 
   useEffect(()=>{
-    // detect standalone mode (already installed)
     if(window.matchMedia("(display-mode:standalone)").matches||window.navigator.standalone){
       setInstalled(true);return;
     }
-    // Chrome/Edge/Samsung: capture the beforeinstallprompt event
-    const handler=e=>{e.preventDefault();setDeferredPrompt(e)};
+    const handler=e=>{e.preventDefault();setDeferredPrompt(e);setPlatform("native")};
     window.addEventListener("beforeinstallprompt",handler);
-    // detect install success
     window.addEventListener("appinstalled",()=>{setInstalled(true);setDeferredPrompt(null)});
-    // iOS Safari: no beforeinstallprompt, show manual instructions
     const ua=navigator.userAgent;
     const isIos=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
     const isSafari=/Safari/.test(ua)&&!/CriOS|FxiOS|OPiOS|EdgiOS/.test(ua);
-    if(isIos&&isSafari)setShowIosBanner(true);
+    if(isIos&&isSafari)setPlatform("ios");
     return()=>window.removeEventListener("beforeinstallprompt",handler);
   },[]);
 
@@ -33,25 +29,27 @@ function useInstallPrompt(){
     setDeferredPrompt(null);
   },[deferredPrompt]);
 
-  const dismiss=useCallback(()=>{setDismissed(true);sessionStorage.setItem("pwa-dismissed","1")},[]);
+  const dismiss=useCallback(()=>{setDismissed(true);localStorage.setItem("pwa-dismissed","1")},[]);
 
-  const canShow=!installed&&!dismissed&&(!!deferredPrompt||showIosBanner);
-  return{canShow,isIos:showIosBanner&&!deferredPrompt,triggerInstall,dismiss};
+  const canShow=!installed&&!dismissed;
+  return{canShow,platform,triggerInstall,dismiss};
 }
 
-function InstallBanner({isIos,onInstall,onDismiss}){
+function InstallBanner({platform,onInstall,onDismiss}){
+  const msg={
+    native:"Aggiungi alla schermata Home per uso offline",
+    ios:<>Tocca <span style={{fontSize:14}}>⎙</span> poi <b>"Aggiungi a Home"</b></>,
+    generic:<>Usa il menu del browser → <b>"Installa app"</b> o <b>"Aggiungi a Home"</b></>,
+  };
   return(
-    <div style={{position:"fixed",bottom:0,left:0,right:0,zIndex:9999,padding:"0 12px 12px",pointerEvents:"none"}}>
+    <div style={{position:"fixed",bottom:0,left:0,right:0,zIndex:9999,padding:"0 12px env(safe-area-inset-bottom,12px)",pointerEvents:"none"}}>
       <div style={{maxWidth:520,margin:"0 auto",background:"linear-gradient(135deg,#3d2b1f,#5c3d2e)",borderRadius:16,padding:"16px 18px",boxShadow:"0 -2px 24px rgba(0,0,0,.25)",pointerEvents:"auto",display:"flex",alignItems:"center",gap:14}}>
         <span style={{fontSize:32,flexShrink:0}}>📲</span>
         <div style={{flex:1,minWidth:0}}>
           <div style={{fontSize:14,fontWeight:700,color:"#fef3e2",marginBottom:2}}>Installa Lievitati</div>
-          {isIos
-            ?<div style={{fontSize:11,color:"#c4883c",lineHeight:1.4}}>Tocca <span style={{fontSize:14}}>⎙</span> poi <b>"Aggiungi a Home"</b></div>
-            :<div style={{fontSize:11,color:"#c4883c",lineHeight:1.4}}>Aggiungi alla schermata Home per uso offline</div>
-          }
+          <div style={{fontSize:11,color:"#c4883c",lineHeight:1.4}}>{msg[platform]}</div>
         </div>
-        {!isIos&&<button onClick={onInstall} style={{padding:"10px 18px",border:"none",borderRadius:10,background:"#f5c07a",color:"#3d2b1f",fontSize:13,fontWeight:800,cursor:"pointer",flexShrink:0,fontFamily:"'Nunito Sans',sans-serif"}}>Installa</button>}
+        {platform==="native"&&<button onClick={onInstall} style={{padding:"10px 18px",border:"none",borderRadius:10,background:"#f5c07a",color:"#3d2b1f",fontSize:13,fontWeight:800,cursor:"pointer",flexShrink:0,fontFamily:"'Nunito Sans',sans-serif"}}>Installa</button>}
         <button onClick={onDismiss} aria-label="Chiudi" style={{width:32,height:32,border:"none",background:"rgba(255,255,255,.1)",borderRadius:8,color:"#a08878",fontSize:18,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>✕</button>
       </div>
     </div>
@@ -375,7 +373,7 @@ function TmpC({product}){
 export default function App(){
   const[cat,sC]=useState("salato"),[prod,sP]=useState("pizza_napoletana"),[pcs,sN]=useState(4),[pw,sW]=useState(250),[tab,sT]=useState("ricetta");
   const scrollRef=useRef(null);
-  const{canShow,isIos,triggerInstall,dismiss}=useInstallPrompt();
+  const{canShow,platform,triggerInstall,dismiss}=useInstallPrompt();
   const p=P[prod];
   useEffect(()=>{sN(p.dp);sW(p.dw)},[prod]);
   const td=pcs*pw;
@@ -470,7 +468,7 @@ export default function App(){
           </div>}
         </div>
       </div>
-      {canShow&&<InstallBanner isIos={isIos} onInstall={triggerInstall} onDismiss={dismiss}/>}
+      {canShow&&<InstallBanner platform={platform} onInstall={triggerInstall} onDismiss={dismiss}/>}
     </div>
   );
 }
