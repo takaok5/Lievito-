@@ -11,13 +11,21 @@ function stripModuleScript() {
     generateBundle(_, bundle) {
       for (const file of Object.values(bundle)) {
         if (file.type === 'asset' && file.fileName.endsWith('.html')) {
-          file.source = file.source
-            .replace(/<script type="module" crossorigin>/g, '<script>')
-            .replace(/<script type="module">/g, '<script>')
+          let src = file.source;
+          // Remove apple-touch-icon (points to missing file in standalone HTML)
+          src = src.replace(/\s*<link rel="apple-touch-icon"[^>]*>\s*/g, '\n');
+          // Extract the inlined script from <head>, strip module attrs
+          const scriptRe = /<script type="module"[^>]*>([\s\S]*?)<\/script>/;
+          const scriptMatch = src.match(scriptRe);
+          if (scriptMatch) {
+            // Remove script from its current position (in <head>)
+            src = src.replace(scriptRe, '');
             // Remove modulepreload polyfill — calls fetch() which crashes on file://
-            .replace(/\(function\(\)\{const \w+=document\.createElement\("link"\)\.relList[\s\S]*?\}\)\(\);/, '')
-            // Remove apple-touch-icon (points to missing file in standalone HTML)
-            .replace(/\s*<link rel="apple-touch-icon"[^>]*>\s*/g, '\n');
+            let code = scriptMatch[1].replace(/\(function\(\)\{const \w+=document\.createElement\("link"\)\.relList[\s\S]*?\}\)\(\);/, '');
+            // Insert script right before </body> so DOM is ready
+            src = src.replace('</body>', '<script>' + code + '<\/script>\n</body>');
+          }
+          file.source = src;
         }
       }
     },
