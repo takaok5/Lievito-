@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#3d2b1f"/>
+  <circle cx="256" cy="220" r="120" fill="none" stroke="#f5c07a" stroke-width="16"/>
+  <ellipse cx="256" cy="220" rx="80" ry="60" fill="#c4883c" opacity=".3"/>
+  <path d="M200 340 c0 60 25 100 56 100 s56-40 56-100" fill="none" stroke="#f5c07a" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="220" cy="200" r="8" fill="#f5c07a" opacity=".6"/>
+  <circle cx="280" cy="190" r="6" fill="#f5c07a" opacity=".5"/>
+  <circle cx="250" cy="240" r="10" fill="#f5c07a" opacity=".4"/>
+  <circle cx="270" cy="220" r="5" fill="#f5c07a" opacity=".6"/>
+  <text x="256" y="480" text-anchor="middle" font-family="serif" font-weight="900" font-size="48" fill="#f5c07a">LIEVITATI</text>
+</svg>
