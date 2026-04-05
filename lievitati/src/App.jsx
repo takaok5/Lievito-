@@ -1,62 +1,4 @@
-import { useState, useMemo, useEffect, useRef, useCallback } from "react";
-
-/* ═══ INSTALL PROMPT ═══ */
-function useInstallPrompt(){
-  const[deferredPrompt,setDeferredPrompt]=useState(null);
-  const[platform,setPlatform]=useState("generic");
-  const[dismissed,setDismissed]=useState(false);
-  const[installed,setInstalled]=useState(false);
-
-  useEffect(()=>{
-    try{
-      if(window.matchMedia("(display-mode:standalone)").matches||window.navigator.standalone){
-        setInstalled(true);return;
-      }
-    }catch{}
-    const handler=e=>{e.preventDefault();setDeferredPrompt(e);setPlatform("native")};
-    window.addEventListener("beforeinstallprompt",handler);
-    window.addEventListener("appinstalled",()=>{setInstalled(true);setDeferredPrompt(null)});
-    const ua=navigator.userAgent||"";
-    const isIos=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-    const isSafari=/Safari/.test(ua)&&!/CriOS|FxiOS|OPiOS|EdgiOS/.test(ua);
-    if(isIos&&isSafari)setPlatform("ios");
-    return()=>window.removeEventListener("beforeinstallprompt",handler);
-  },[]);
-
-  const triggerInstall=useCallback(async()=>{
-    if(!deferredPrompt)return;
-    deferredPrompt.prompt();
-    const{outcome}=await deferredPrompt.userChoice;
-    if(outcome==="accepted")setInstalled(true);
-    setDeferredPrompt(null);
-  },[deferredPrompt]);
-
-  const dismiss=useCallback(()=>setDismissed(true),[]);
-
-  const canShow=!installed&&!dismissed;
-  return{canShow,platform,triggerInstall,dismiss};
-}
-
-function InstallBanner({platform,onInstall,onDismiss}){
-  const msg={
-    native:"Aggiungi alla schermata Home per uso offline",
-    ios:<>Tocca <span style={{fontSize:14}}>⎙</span> poi <b>"Aggiungi a Home"</b></>,
-    generic:<>Usa il menu del browser → <b>"Installa app"</b> o <b>"Aggiungi a Home"</b></>,
-  };
-  return(
-    <div style={{position:"fixed",bottom:0,left:0,right:0,zIndex:9999,padding:"0 12px env(safe-area-inset-bottom,12px)",pointerEvents:"none"}}>
-      <div style={{maxWidth:520,margin:"0 auto",background:"linear-gradient(135deg,#3d2b1f,#5c3d2e)",borderRadius:16,padding:"16px 18px",boxShadow:"0 -2px 24px rgba(0,0,0,.25)",pointerEvents:"auto",display:"flex",alignItems:"center",gap:14}}>
-        <span style={{fontSize:32,flexShrink:0}}>📲</span>
-        <div style={{flex:1,minWidth:0}}>
-          <div style={{fontSize:14,fontWeight:700,color:"#fef3e2",marginBottom:2}}>Installa Lievitati</div>
-          <div style={{fontSize:11,color:"#c4883c",lineHeight:1.4}}>{msg[platform]}</div>
-        </div>
-        {platform==="native"&&<button onClick={onInstall} style={{padding:"10px 18px",border:"none",borderRadius:10,background:"#f5c07a",color:"#3d2b1f",fontSize:13,fontWeight:800,cursor:"pointer",flexShrink:0,fontFamily:"'Nunito Sans',sans-serif"}}>Installa</button>}
-        <button onClick={onDismiss} aria-label="Chiudi" style={{width:32,height:32,border:"none",background:"rgba(255,255,255,.1)",borderRadius:8,color:"#a08878",fontSize:18,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>✕</button>
-      </div>
-    </div>
-  );
-}
+import { useState, useMemo, useEffect, useRef } from "react";
 
 /* ═══ ENGINE ═══ */
 function cft(bm,rt,rp,at,ap){return Math.round(bm*Math.pow(2,(rt-at)/10)*(rp/ap))}
@@ -375,7 +317,7 @@ function TmpC({product}){
 export default function App(){
   const[cat,sC]=useState("salato"),[prod,sP]=useState("pizza_napoletana"),[pcs,sN]=useState(4),[pw,sW]=useState(250),[tab,sT]=useState("ricetta");
   const scrollRef=useRef(null);
-  const{canShow,platform,triggerInstall,dismiss}=useInstallPrompt();
+
   const p=P[prod];
   useEffect(()=>{sN(p.dp);sW(p.dw)},[prod]);
   const td=pcs*pw;
@@ -470,7 +412,6 @@ export default function App(){
           </div>}
         </div>
       </div>
-      {canShow&&<InstallBanner platform={platform} onInstall={triggerInstall} onDismiss={dismiss}/>}
     </div>
   );
 }

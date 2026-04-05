@@ -53,6 +53,62 @@
 </head>
 <body>
   <div id="root"></div>
+
+  <!-- Install banner: pure HTML, works even if React fails -->
+  <div id="install-banner" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:9999;padding:0 12px 12px;padding-bottom:max(12px,env(safe-area-inset-bottom))">
+    <div style="max-width:520px;margin:0 auto;background:linear-gradient(135deg,#3d2b1f,#5c3d2e);border-radius:16px;padding:16px 18px;box-shadow:0 -2px 24px rgba(0,0,0,.25);display:flex;align-items:center;gap:14px">
+      <span style="font-size:32px;flex-shrink:0">📲</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:14px;font-weight:700;color:#fef3e2;margin-bottom:2px">Installa Lievitati</div>
+        <div id="install-msg" style="font-size:11px;color:#c4883c;line-height:1.4"></div>
+      </div>
+      <button id="install-btn" style="display:none;padding:10px 18px;border:none;border-radius:10px;background:#f5c07a;color:#3d2b1f;font-size:13px;font-weight:800;cursor:pointer;flex-shrink:0">Installa</button>
+      <button id="install-close" style="width:32px;height:32px;border:none;background:rgba(255,255,255,.1);border-radius:8px;color:#a08878;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">✕</button>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var banner=document.getElementById("install-banner");
+    var msg=document.getElementById("install-msg");
+    var btn=document.getElementById("install-btn");
+    var close=document.getElementById("install-close");
+    var deferredPrompt=null;
+
+    // Already installed as PWA
+    try{if(window.matchMedia("(display-mode:standalone)").matches||window.navigator.standalone)return}catch(e){}
+
+    // Detect platform
+    var ua=navigator.userAgent||"";
+    var isIos=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+    var isSafari=/Safari/.test(ua)&&!/CriOS|FxiOS|OPiOS|EdgiOS/.test(ua);
+
+    if(isIos&&isSafari){
+      msg.innerHTML='Tocca <span style="font-size:14px">⎙</span> poi <b>"Aggiungi a Home"</b>';
+    }else{
+      msg.innerHTML='Tocca <b>⋮</b> poi <b>"Aggiungi a schermata Home"</b>';
+    }
+
+    // Chrome/Edge: native install
+    window.addEventListener("beforeinstallprompt",function(e){
+      e.preventDefault();
+      deferredPrompt=e;
+      msg.textContent="Aggiungi alla schermata Home per uso offline";
+      btn.style.display="block";
+    });
+    btn.addEventListener("click",function(){
+      if(!deferredPrompt)return;
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function(){deferredPrompt=null;banner.style.display="none"});
+    });
+    window.addEventListener("appinstalled",function(){banner.style.display="none"});
+
+    close.addEventListener("click",function(){banner.style.display="none"});
+
+    // Show banner
+    banner.style.display="block";
+  })();
+  </script>
+
   <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>
