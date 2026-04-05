@@ -153,11 +153,10 @@ function Stepper({value,onChange,min=1,step=1,label}){
   );
 }
 
-function LievP({product}){
+function LievP({product,ti,sTi}){
   const p=P[product],ts=p.tec;
-  const[ti,sTi]=useState(0),[pct,sPct]=useState(ts[0].dp),[tmp,sTmp]=useState(ts[0].rt),[cold,sCold]=useState(false);
-  useEffect(()=>{sTi(0);sPct(ts[0].dp);sTmp(ts[0].rt);sCold(false)},[product]);
-  useEffect(()=>{sPct(ts[ti].dp);sTmp(ts[ti].rt);sCold(false)},[ti]);
+  const[pct,sPct]=useState(ts[0].dp),[tmp,sTmp]=useState(ts[0].rt),[cold,sCold]=useState(false);
+  useEffect(()=>{sPct(ts[ti].dp);sTmp(ts[ti].rt);sCold(false)},[product,ti]);
   const t=ts[ti],m=TK[t.id];
   const phs=cold&&t.co?t.co.ph:t.ph;
   const pTs=cold&&t.co?phs.map(x=>x.n.toLowerCase().includes("frigo")?t.co.t:tmp):phs.map(()=>tmp);
@@ -315,13 +314,14 @@ function TmpC({product}){
 
 /* ═══ APP ═══ */
 export default function App(){
-  const[cat,sC]=useState("salato"),[prod,sP]=useState("pizza_napoletana"),[pcs,sN]=useState(4),[pw,sW]=useState(250),[tab,sT]=useState("ricetta");
+  const[cat,sC]=useState("salato"),[prod,sP]=useState("pizza_napoletana"),[pcs,sN]=useState(4),[pw,sW]=useState(250),[tab,sT]=useState("ricetta"),[ti,sTi]=useState(0);
   const scrollRef=useRef(null);
 
   const p=P[prod];
-  useEffect(()=>{sN(p.dp);sW(p.dw)},[prod]);
+  useEffect(()=>{sN(p.dp);sW(p.dw);sTi(0)},[prod]);
   const td=pcs*pw;
-  const ings=useMemo(()=>{const tp=Object.values(p.rec).reduce((s,v)=>s+v.p,0);const fl=td/(tp/100);return Object.entries(p.rec).map(([k,v])=>({k,l:v.l,u:v.u,p:v.p,w:r1(fl*v.p/100)}))},[prod,pcs,pw]);
+  const t=p.tec[ti]||p.tec[0],tk=TK[t.id];
+  const ings=useMemo(()=>{const tp=Object.values(p.rec).reduce((s,v)=>s+v.p,0);const adjTp=tp-p.rec.lievito.p+t.dp;const fl=td/(adjTp/100);return Object.entries(p.rec).map(([k,v])=>{if(k==="lievito")return{k,l:tk.label,u:v.u,p:t.dp,w:r1(fl*t.dp/100)};return{k,l:v.l,u:v.u,p:v.p,w:r1(fl*v.p/100)}})},[prod,pcs,pw,ti]);
   const filt=Object.entries(P).filter(([,v])=>v.cat===cat);
 
   return(
@@ -381,10 +381,13 @@ export default function App(){
           <style>{`@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}`}</style>
 
           {tab==="ricetta"&&<div>
-            <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:18}}>
+            <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:14}}>
               <span style={{fontSize:28}}>{p.icon}</span>
               <h2 style={{fontFamily:"'Fraunces',serif",fontSize:20,margin:0,fontWeight:700,color:"#3d2b1f"}}>{p.name}</h2>
             </div>
+            {p.tec.length>1&&<div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:14}}>
+              {p.tec.map((x,i)=><button key={x.id} onClick={()=>sTi(i)} style={{padding:"7px 12px",border:"none",borderRadius:20,background:ti===i?"#3d2b1f":"#f5ede3",color:ti===i?"#f5ede3":"#6b5744",fontSize:11,fontWeight:700,cursor:"pointer",transition:"all .2s",fontFamily:"'Nunito Sans',sans-serif"}}>{TK[x.id].short}</button>)}
+            </div>}
             {ings.map((ing,i)=>(
               <div key={ing.k} style={{display:"flex",alignItems:"center",padding:"11px 0",borderBottom:i<ings.length-1?"1px solid #f0ebe4":"none"}}>
                 <div style={{flex:1,fontSize:14,fontWeight:500,color:"#3d2b1f"}}>{ing.l}</div>
@@ -395,7 +398,7 @@ export default function App(){
             {p.note&&<div style={{marginTop:16,padding:"12px 14px",background:"#f5ede3",borderRadius:10,fontSize:12,lineHeight:1.7,color:"#6b5744"}}>{p.note}</div>}
           </div>}
 
-          {tab==="lievit"&&<LievP product={prod}/>}
+          {tab==="lievit"&&<LievP product={prod} ti={ti} sTi={sTi}/>}
           {tab==="temp"&&<TmpC product={prod}/>}
           {tab==="cottura"&&<CotP product={prod} pw={pw}/>}
 
