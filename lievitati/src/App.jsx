@@ -1,13 +1,10 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 
 /* ═══ INSTALL PROMPT ═══ */
-function safeGet(k){try{return localStorage.getItem(k)}catch{return null}}
-function safeSet(k,v){try{localStorage.setItem(k,v)}catch{}}
-
 function useInstallPrompt(){
   const[deferredPrompt,setDeferredPrompt]=useState(null);
   const[platform,setPlatform]=useState("generic");
-  const[dismissed,setDismissed]=useState(()=>safeGet("pwa-dismissed")==="1");
+  const[dismissed,setDismissed]=useState(false);
   const[installed,setInstalled]=useState(false);
 
   useEffect(()=>{
@@ -34,7 +31,7 @@ function useInstallPrompt(){
     setDeferredPrompt(null);
   },[deferredPrompt]);
 
-  const dismiss=useCallback(()=>{setDismissed(true);safeSet("pwa-dismissed","1")},[]);
+  const dismiss=useCallback(()=>setDismissed(true),[]);
 
   const canShow=!installed&&!dismissed;
   return{canShow,platform,triggerInstall,dismiss};
