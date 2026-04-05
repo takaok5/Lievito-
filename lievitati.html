@@ -51,6 +51,22 @@
   
 </head>
 <body>
+  <!-- Fallback shown when JS is blocked (iOS Quick Look, restricted WebViews) -->
+  <noscript>
+    <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px;text-align:center;font-family:-apple-system,sans-serif;background:#faf6f1;color:#3d2b1f">
+      <div style="font-size:64px;margin-bottom:16px">🫶🏻</div>
+      <h1 style="font-size:24px;font-weight:900;margin:0 0 8px">Lievitati</h1>
+      <p style="font-size:14px;color:#8b7355;margin:0 0 24px">Calcolatore Impasti</p>
+      <div style="background:#fff;border-radius:16px;padding:24px;max-width:340px;box-shadow:0 2px 12px rgba(0,0,0,.08)">
+        <p style="font-size:15px;line-height:1.6;margin:0 0 16px"><b>Per usare l'app, apri questo file in Safari:</b></p>
+        <div style="text-align:left;font-size:14px;line-height:2;color:#5c3d2e">
+          <div>📱 <b>iPhone/iPad:</b> tocca <span style="font-size:18px">⎙</span> → "Apri in Safari"</div>
+          <div>🤖 <b>Android:</b> tocca ⋮ → "Apri nel browser"</div>
+        </div>
+      </div>
+    </div>
+  </noscript>
+
   <div id="root"></div>
 
   <!-- Install banner: pure HTML, works even if React fails -->
