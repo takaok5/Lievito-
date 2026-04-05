@@ -1,20 +1,25 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 
 /* ═══ INSTALL PROMPT ═══ */
+function safeGet(k){try{return localStorage.getItem(k)}catch{return null}}
+function safeSet(k,v){try{localStorage.setItem(k,v)}catch{}}
+
 function useInstallPrompt(){
   const[deferredPrompt,setDeferredPrompt]=useState(null);
-  const[platform,setPlatform]=useState("generic"); // "native","ios","generic"
-  const[dismissed,setDismissed]=useState(()=>localStorage.getItem("pwa-dismissed")==="1");
+  const[platform,setPlatform]=useState("generic");
+  const[dismissed,setDismissed]=useState(()=>safeGet("pwa-dismissed")==="1");
   const[installed,setInstalled]=useState(false);
 
   useEffect(()=>{
-    if(window.matchMedia("(display-mode:standalone)").matches||window.navigator.standalone){
-      setInstalled(true);return;
-    }
+    try{
+      if(window.matchMedia("(display-mode:standalone)").matches||window.navigator.standalone){
+        setInstalled(true);return;
+      }
+    }catch{}
     const handler=e=>{e.preventDefault();setDeferredPrompt(e);setPlatform("native")};
     window.addEventListener("beforeinstallprompt",handler);
     window.addEventListener("appinstalled",()=>{setInstalled(true);setDeferredPrompt(null)});
-    const ua=navigator.userAgent;
+    const ua=navigator.userAgent||"";
     const isIos=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
     const isSafari=/Safari/.test(ua)&&!/CriOS|FxiOS|OPiOS|EdgiOS/.test(ua);
     if(isIos&&isSafari)setPlatform("ios");
@@ -29,7 +34,7 @@ function useInstallPrompt(){
     setDeferredPrompt(null);
   },[deferredPrompt]);
 
-  const dismiss=useCallback(()=>{setDismissed(true);localStorage.setItem("pwa-dismissed","1")},[]);
+  const dismiss=useCallback(()=>{setDismissed(true);safeSet("pwa-dismissed","1")},[]);
 
   const canShow=!installed&&!dismissed;
   return{canShow,platform,triggerInstall,dismiss};
