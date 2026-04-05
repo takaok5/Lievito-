@@ -14,6 +14,8 @@ function stripModuleScript() {
           file.source = file.source
             .replace(/<script type="module" crossorigin>/g, '<script>')
             .replace(/<script type="module">/g, '<script>')
+            // Remove modulepreload polyfill — calls fetch() which crashes on file://
+            .replace(/\(function\(\)\{const \w+=document\.createElement\("link"\)\.relList[\s\S]*?\}\)\(\);/, '')
             // Remove apple-touch-icon (points to missing file in standalone HTML)
             .replace(/\s*<link rel="apple-touch-icon"[^>]*>\s*/g, '\n');
         }
